@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>catchup-cast optical self-test</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <h1 style="font-size:2rem;max-width:none">Optical self-test</h1>
+  <p class="lede">Draws each broadcast frame as a QR code, reads it back from the pixels with jsQR (the same decoder phones use), and feeds it to a receiver. No camera involved; this checks the encoding chain end to end.</p>
+  <canvas id="c" width="480" height="480" style="width:240px;background:#fff"></canvas>
+  <pre id="out">running…</pre>
+</div>
+<script src="vendor/jsQR.js"></script>
+<script type="module">
+import { Broadcaster, Receiver } from '../src/index.js';
+import { drawQr } from './qr.js';
+import { priceList, behind, edit } from './data.js';
+const out = document.getElementById('out');
+const canvas = document.getElementById('c');
+const g = canvas.getContext('2d', { willReadFrequently: true });
+const list = priceList(600);
+const results = [];
+for (const [name, local] of [['2 behind', behind(list, 2, 1)], ['30 behind', behind(list, 30, 2)], ['empty', []]]) {
+  const tower = new Broadcaster(list, { cellsPerFrame: 6 });
+  const rx = new Receiver(local);
+  let f = 777, shown = 0, read = 0;
+  const t0 = performance.now();
+  while (!rx.done && shown < 2000) {
+    drawQr(canvas, tower.frameText(f++));
+    shown++;
+    const img = g.getImageData(0, 0, canvas.width, canvas.height);
+    const code = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+    if (code) { read++; rx.push(code.data); }
+  }
+  const ok = rx.done && JSON.stringify(rx.values().sort()) === JSON.stringify([...new Set(list)].sort());
+  results.push({ name, framesShown: shown, framesDecoded: read, rejected: rx.status().framesRejected,
+                 exactCopy: ok, msPerFrame: +((performance.now() - t0) / shown).toFixed(1) });
+}
+out.textContent = JSON.stringify(results, null, 1);
+document.title = 'DONE ' + JSON.stringify(results);
+</script>
+</body>
+</html>

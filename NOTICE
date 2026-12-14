@@ -1,0 +1,12 @@
+catchup-cast
+Copyright 2026 Ishrafil Khan
+
+This product is licensed under the Apache License, Version 2.0.
+
+The coded-symbol index distribution follows Rateless Invertible Bloom Lookup
+Tables (L. Yang, Y. Gilad, M. Alizadeh, SIGCOMM 2024) and its reference
+implementation "riblt" (MIT License).
+
+The demo includes, unmodified:
+- qrcode-generator by Kazuhiko Arase (MIT License)
+- jsQR by Cosmo Wolfe (Apache License 2.0)

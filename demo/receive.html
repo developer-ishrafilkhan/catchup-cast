@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>catchup-cast receiver</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .wrap { max-width: 560px; }
+    video { width: 100%; border-radius: 18px; background: #c9d2df; aspect-ratio: 3 / 4; object-fit: cover; }
+    .phone { margin-top: 16px; }
+    ul.changes { padding-left: 1.1em; font-size: 0.92rem; max-height: 14em; overflow: auto; }
+    ul.changes li.removed { color: var(--muted); text-decoration: line-through; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <span class="name">catchup-cast receiver</span>
+    <nav><a href="index.html">Broadcast</a></nav>
+  </header>
+  <h1 style="font-size: 2.2rem; max-width: none;">Point at the moving code</h1>
+  <p class="lede" id="intro">Your copy lives on this phone only. Nothing is uploaded.</p>
+
+  <div class="row"><button class="primary" id="startBtn">Start camera</button><button id="forgetBtn">Forget my copy</button></div>
+  <p class="sub" id="camNote" style="color: var(--muted)"></p>
+  <video id="video" playsinline muted></video>
+
+  <div class="phone" id="card">
+    <span class="who" id="have">This phone has 0 lines</span>
+    <span class="lag" id="state">Waiting for the broadcast</span>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i id="bar"></i></div>
+    <span class="stat" id="stat"></span>
+  </div>
+
+  <section style="margin-top: 28px">
+    <h2>What changed</h2>
+    <ul class="changes" id="changes"><li>Nothing yet.</li></ul>
+  </section>
+</div>
+<script src="vendor/jsQR.js"></script>
+<script type="module" src="receive.js"></script>
+</body>
+</html>

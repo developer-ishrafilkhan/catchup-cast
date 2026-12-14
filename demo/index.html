@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>catchup-cast — one screen, every phone up to date</title>
+  <meta name="description" content="A looping QR code that brings every offline phone up to date, each in time proportional to how far behind it is.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <span class="name">catchup-cast</span>
+    <nav>
+      <a href="receive.html">Receiver</a>
+      <a href="https://github.com/developer-ishrafilkhan/catchup-cast">Source</a>
+    </nav>
+  </header>
+
+  <h1>One screen. Every phone catches up.</h1>
+  <p class="lede">
+    This price list is broadcast as a looping QR code. The phones below hold older copies
+    and have no network. Each one decodes only what it is missing, so a phone that is two
+    changes behind is done in a moment, while a brand-new phone keeps watching longer.
+    They all watch the same broadcast.
+  </p>
+
+  <div class="stage">
+    <div class="tower">
+      <h2>The broadcast</h2>
+      <p class="sub" id="listInfo">Price list</p>
+      <div class="qr-frame" id="qrFrame"><canvas id="qr" width="400" height="400" aria-label="Animated QR broadcast"></canvas><span class="pulse"></span></div>
+      <div class="meter">
+        <span>frame <b id="frameNo">0</b></span>
+        <span><b id="bytesPerFrame">0</b> bytes each</span>
+        <span><b id="fpsOut">6</b> frames/s</span>
+      </div>
+      <div class="controls">
+        <div class="row">
+          <button class="primary" id="playBtn">Pause</button>
+          <label class="inline">Speed <input type="range" id="fps" min="2" max="20" value="6"></label>
+        </div>
+        <div class="row">
+          <button data-edit="price" data-k="3">Change 3 prices</button>
+          <button data-edit="add" data-k="15">Add 15 products</button>
+          <button data-edit="remove" data-k="10">Remove 10</button>
+        </div>
+        <div class="row">
+          <label class="inline">Simulated frame loss <input type="range" id="loss" min="0" max="60" value="15"> <b id="lossOut">15%</b></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="devices">
+      <div>
+        <h2>Offline phones watching</h2>
+        <p class="sub">Each phone starts from its own old copy and joins at its own moment.</p>
+      </div>
+      <div class="phones" id="phones"></div>
+      <div class="versus">
+        <span>Re-sending the whole list</span>
+        <div class="bar"><i id="versusBar"></i></div>
+        <span class="stat" id="versusText" style="grid-column: 1 / -1"></span>
+      </div>
+      <div class="row"><button id="resetBtn">Make the phones stale again</button></div>
+    </div>
+  </div>
+
+  <section>
+    <h2>Try it with your own phone</h2>
+    <div class="scan">
+      <canvas id="linkQr" width="180" height="180" aria-label="QR code linking to the receiver page"></canvas>
+      <p>
+        Scan this code, or open <a id="receiverLink" href="receive.html">the receiver page</a> on your phone,
+        and point the camera at the moving code above. The first time, your phone starts empty
+        and downloads the whole list. Then press <em>Change 3 prices</em> here: your phone catches up
+        in a frame or two. It keeps its copy between visits, so it can come back days later and
+        only pay for what changed.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li>Every product line is turned into a fixed-size block. The broadcast never sends lines
+        directly (except one in four slots); it sends <strong>coded cells</strong>, each the XOR of a pseudo-random
+        group of lines, plus a fingerprint and a count. This is a rateless invertible Bloom lookup table.</li>
+      <li>A phone subtracts the cells its own copy would produce. What remains depends only on
+        the <em>difference</em>, so a nearly current phone sees mostly empty cells and quickly finds the few
+        that hold a single changed line.</li>
+      <li>The new part is the <strong>octave carousel</strong>: slot after slot cycles through cells of every
+        size scale, and each scale restarts with fresh hashing once it has been fully sent. A phone that is
+        <em>d</em> lines behind always finds cells tuned to <em>d</em>, whenever it tunes in, and decodes cells
+        from different restarts jointly. No return channel, no version numbers, no per-phone stream.</li>
+    </ol>
+    <p>Measured on 4,000 lines, a phone joining at a random moment needs about 2–3.5 times the cells of a
+      private one-to-one stream made just for it, but one broadcast serves every phone at once, and the cost
+      barely grows with the list size. A brand-new phone takes about twice as long as plain re-sending would.
+      Full numbers, limitations and prior art are in the
+      <a href="https://github.com/developer-ishrafilkhan/catchup-cast">repository</a>.</p>
+  </section>
+
+  <section>
+    <h2>Use it in your own app</h2>
+<pre><code>import { Broadcaster, Receiver } from 'catchup-cast';
+
+const tower = new Broadcaster(priceList);          // array of strings or bytes
+showQr(tower.frameText(frameNumber));              // loop frameNumber forever
+
+const phone = new Receiver(myOldCopy);             // whatever this device has
+phone.push(scannedText);                           // feed any frames, any order
+if (phone.done) save(phone.values());              // exactly the sender's list</code></pre>
+  </section>
+
+  <footer>
+    catchup-cast is an open research prototype (Apache-2.0). QR Code is a registered trademark of DENSO WAVE INCORPORATED.
+  </footer>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
